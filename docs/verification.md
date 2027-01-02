@@ -2,9 +2,9 @@
 
 这里保存可复核的结论与边界。各批结果按源码提交和文件摘要区分。方法见[维护手册](maintenance.md)，待测项见[对局计划](playtest.md)。同一动作的两端断言分开计数。跨电脑联机、同机多进程和脚本陪练分开报告。
 
-## 2027-01-02 1.0.1 候选包
+## 2027-01-02 1.0.1 正式发布
 
-本批构建 `52795fa5`。Windows x64，Rat Game Build 27255890，BepInEx 5.4.23.5。含[任务描边](design.md#任务描边)和任务书起点提示。下表是本地文件，未上传。复核时用文件摘要区分下方的早期同号包。
+本批构建 `52795fa5`，标签 `v1.0.1` 指向 `5c0e69f2`。两次提交之间只改了测试探针和文档。Windows x64，Rat Game Build 27255890，BepInEx 5.4.23.5。含[任务描边](design.md#任务描边)和任务书起点提示。三站均为插件包，朋友包仅供内部使用。复核时用文件摘要区分下方的早期同号包。
 
 | ZIP | SHA-256 | 内容 |
 | --- | --- | --- |
@@ -12,6 +12,11 @@
 | `RatLab-v1.0.1.zip` | `5717f3514893838ae097f31112b2863afe966fa309f0eba436d14cc36299d6a5` | GitHub，6 项 |
 | `RatLab-v1.0.1-Nexus.zip` | `36e69736a7443b850fcb8f164b4559609a2f557bac50570f61b72a62342d879e` | Nexus Mods，7 项 |
 | `RatLab-v1.0.1-Thunderstore.zip` | `12990fb86901a9b26397666049a89c97c8e3b7d2f2d864e4cd71f0073ef481bf` | Thunderstore，9 项 |
+
+- **[GitHub](https://github.com/TNTcraftHIM/RatLab/releases/tag/v1.0.1)。** TNTcraftHIM/RatLab，2027-01-02 10:23 UTC。匿名回下载 ZIP 和单行 `SHA256SUMS.txt`，两者摘要均与上传件一致。发布页和商店引用的 35 个图像地址可访问。
+- **[Nexus Mods](https://www.nexusmods.com/ratgame/mods/10?tab=files)。** TNTcraftHIM，原条目主文件为 1.0.1，旧版在 Old files。文件预览确认七项。站点显示 Safe to use，扫描链接的 SHA-256 与本地 ZIP 相同。已核对 AI-Generated Content 和 AI Media。未从该站重新下载。
+- **[Thunderstore](https://thunderstore.io/c/rat-game/p/TNTcraftHIM/RatLab/)。** 团队 TNTcraftHIM，分类 Mods、AI Generated。公开页的下载和管理器链接均为 1.0.1，匿名回下载 ZIP 摘要一致。清单依赖 `BepInEx-BepInExPack-5.4.2305`。发布后曾观察到社区列表仍只返回 1.0.0，未实装管理器。
+- **页面。** 两站都实测顶部能展开简体中文，英文默认可见，32 张正文图片均成功加载。Thunderstore 的封面和卡片同宽。回退可取 [1.0.0 的插件包](https://github.com/TNTcraftHIM/RatLab/releases/tag/v1.0.0)，同房全员一起更换。
 
 - **构建和验包。** `eng/check-managed.ps1` 六项目无诊断。两套 `eng/smoke.ps1` 各过八种组合。`python -B eng/verify.py` 通过 1,474 项单元测试，未跳过。`eng/check-evidence.ps1`、`eng/package.ps1 -Offline`、`eng/release_preflight.py` 和 `eng/platform_packages.py --check` 均通过。逐件读出四包的五个正式 DLL，摘要相同。三站包都不含加载器、练习房或 MapLoader。
 - **隔离单机。** 旧版只强调最近的可用物件。调整后，抽纸与割袋 44 项、双炉与双厕 54 项、点灯与线索 92 项、双廊结算 77 项通过。对照同一时刻的两件失物、两台微波炉、多个纸团和多袋面粉。练习插件另编，未放入分发包。

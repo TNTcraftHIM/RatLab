@@ -1,6 +1,6 @@
 # 项目状态
 
-**1.0.1 候选版待发布。** 构建提交为 `52795fa5`，含粗白边和任务提示。三站插件包和朋友包均已生成。包内文件和同机验收结果见[验证记录](verification.md)。公开下载仍是 1.0.0。
+**1.0.1 已于 2027-01-02 在 [GitHub](https://github.com/TNTcraftHIM/RatLab/releases/tag/v1.0.1)、[Nexus Mods](https://www.nexusmods.com/ratgame/mods/10) 和 [Thunderstore](https://thunderstore.io/c/rat-game/p/TNTcraftHIM/RatLab/) 发布。** 构建提交为 `52795fa5`，标签指向 `5c0e69f2`。各站文件、检查范围和摘要见[验证记录](verification.md#2027-01-02-101-正式发布)。
 
 **1.0.0 已于 2027-01-01 在 [GitHub](https://github.com/TNTcraftHIM/RatLab/releases/tag/v1.0.0)、[Nexus Mods](https://www.nexusmods.com/ratgame/mods/10) 和 [Thunderstore](https://thunderstore.io/c/rat-game/p/TNTcraftHIM/RatLab/) 公开发布。** 构建提交为 `6050f304`，发布标签指向 `e7c0a61b`。三站的核对结果见[验证记录](verification.md)。
 
@@ -11,7 +11,7 @@
 | 游戏 | Rat Game Build 27255890，Windows x64 |
 | 内容 | 五个正式插件（API、Config、QoL、Advanced、Rooms）。Rooms 仅提供内置餐厅布局。单人测试房独立启动 |
 | 联机频道 | 按[联机协议](protocol.md)核对。大厅有独立频道号，进阶对局和地图频道都带本批[插件版本](../Directory.Build.props) |
-| 已验证到哪 | [1.0.1 候选包](verification.md#2027-01-02-101-候选包)已测同机五插件大厅的新装与保留配置升级，以及四个基础插件的双端任务、换边重开和三端报点。按[构建提交和文件摘要](verification.md)区分同号的不同构建。七局换图后客机退出崩溃，见[故障记录](#已知的退出崩溃) |
+| 已验证到哪 | [1.0.1 正式包](verification.md#2027-01-02-101-正式发布)已测同机五插件大厅的新装与保留配置升级，以及四个基础插件的双端任务、换边重开和三端报点。按[构建提交和文件摘要](verification.md)区分同号的不同构建。七局换图后客机退出崩溃，见[故障记录](#已知的退出崩溃) |
 | 本批尚无验证记录 | 两台电脑经 Steam 联机的完整一局，真人平衡，语音 |
 
 ## 谁在做什么
@@ -149,7 +149,6 @@ git for-each-ref --sort=-committerdate --no-merged origin/main --format='%(refna
 
 - **扩展破坏进度。** [现有五类](design.md#破坏进度)已接入。推瓶、吹蜡烛和疏通马桶仍待评估。疏通若消耗了进度，须退回可捡拾的厕纸团，避免耗材不足。见[试算和边界](research/task-kick.md)。
 - **小花生厨师**，参考[观察与眨眼的取舍](https://en.scpslgame.com/index.php?title=SCP-173)。房主提过用打雷代替眨眼，担心要先瞄准鼠就赶不上它钻洞。先比较选落点抢路和直接追鼠。职业和规则都没定。#13018、#13021、#13023、#15559、#17506
-- **Thunderstore 的[候选说明](../release/README.md)已统一封面和卡片的宽度。** 站点更新时复核线上没有重复标题、英文默认显示和顶部中文折叠入口。
 - 左右镜像的餐厅。房主提过，没定玩法。
 - 追猎加耗、常驻士气、评分进入抽签。先用[现有开关](research/party-design.md#下一轮先用现成开关验证)和[配对试玩](playtest.md#配对试玩)拿到数据再谈。
 - [任务池](design.md#扩展任务池)以外的新任务，或提高目标数。

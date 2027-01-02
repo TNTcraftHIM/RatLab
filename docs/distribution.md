@@ -1,6 +1,6 @@
 # Rat Lab 公开分发检查清单
 
-**1.0.1 是[本地候选版](#本地候选包)，尚未公开发布。** 三站已于 2027-01-01 发布 1.0.0，下表记录该版的核对结果。目标为 [Sokpop Collective 的 Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/)（Steam 3347910）Windows x64，游戏基线为 Build 27255890。
+**1.0.1 已于 2027-01-02 在三站发布。** 各站下载与摘要见[1.0.1 发布记录](verification.md#2027-01-02-101-正式发布)。下表保留 2027-01-01 首发版的核对结果。目标为 [Sokpop Collective 的 Rat Game](https://store.steampowered.com/app/3347910/Rat_Game/)（Steam 3347910）Windows x64，游戏基线为 Build 27255890。
 
 **三站只发布插件，均须先安装 BepInEx 5.4.23.5 Windows x64。** GitHub、Nexus 和 Thunderstore 的 1.0.0 ZIP 分别有 6、7、9 项，五个 DLL 逐件相同。旧候选也用过 1.0.0，按[验证记录](verification.md#100-正式发布)里的源码提交和各包 SHA-256 区分。跨电脑 Steam 整局和管理器实装仍待验证。
 

@@ -1,6 +1,6 @@
 # Rat Lab v1.0.1 第一次开房
 
-本页按 **1.0.1 候选版** 编写，尚未上架。使用已发布的 1.0.0 时，请看[首发版开房指南](https://github.com/TNTcraftHIM/RatLab/blob/e7c0a61bd9f5bc4e5dd191436af87b402adbb9d9/docs/first-night.md)。
+本页按 **1.0.1 正式版** 编写。仍玩 1.0.0 的朋友可以[下载首发版](https://github.com/TNTcraftHIM/RatLab/releases/tag/v1.0.0)，依照[首发版开房指南](https://github.com/TNTcraftHIM/RatLab/blob/e7c0a61bd9f5bc4e5dd191436af87b402adbb9d9/docs/first-night.md)操作。
 
 **「职业对抗」和「任务异化」默认都开。** 第一次开房可以保留原图，先按 **Tab** 看任务，再试自己的技能。想换路线，选[随机大改](#六张餐厅重排图)。
 
@@ -14,8 +14,8 @@
 
 | 拿到的文件 | 手动安装 |
 | --- | --- |
-| GitHub 格式的候选包（`RatLab-v1.0.1.zip`）或 Nexus 候选包 | 将包内 `BepInEx/` 文件夹合并到 `Rat Game.exe` 所在目录 |
-| Thunderstore 候选包 | 把包内 `plugins/` 下的五个 DLL 放入游戏目录的 `BepInEx/plugins/` |
+| GitHub（`RatLab-v1.0.1.zip`）或 Nexus Mods 插件包 | 将包内 `BepInEx/` 文件夹合并到 `Rat Game.exe` 所在目录 |
+| Thunderstore 插件包 | 把包内 `plugins/` 下的五个 DLL 放入游戏目录的 `BepInEx/plugins/` |
 
 **[从旧版升级](install.md#从旧版升级)。** 全员一起更新五个 Rat Lab 插件，保留加载器、有效预设和其他模组。
 
@@ -108,7 +108,7 @@
 2. 熄够数量时，厨师会收到最后一支的位置警报。等短清单提示点灯，再叼起打火机。
 3. 对准刚才熄灭的蜡烛，逐一按 **E** 点亮。可以让队友接手。全部点回才扣一颗星，得分记给最后点灯的鼠。
 
-此前[同机双端检查](../tests/RatLab.GoalsPair/README.md)用的是旧版长桌两支蜡烛。房主和客机轮流当鼠，两局都完成了点灯和结算。新数量、真人找路和跨电脑延迟仍待试玩。
+本版[同机双端检查](verification.md#2027-01-02-101-正式发布)测了简单难度下分布在不同桌上的三支蜡烛。房主和客机轮流当鼠，两局都完成了点灯和结算。四支和五支的难度、真人找路和跨电脑延迟仍待试玩。
 
 ## 按 Tab 找对房间
 

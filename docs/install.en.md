@@ -2,7 +2,7 @@
 
 Steam edition of Rat Game · Windows x64 · Game Build 27255890 · Plugins 1.0.1
 
-[简体中文](install.md) · [1.0.0 installation guide](https://github.com/TNTcraftHIM/RatLab/blob/e7c0a61bd9f5bc4e5dd191436af87b402adbb9d9/docs/install.en.md)
+[简体中文](install.md) · [1.0.0 installation guide](https://github.com/TNTcraftHIM/RatLab/blob/e7c0a61bd9f5bc4e5dd191436af87b402adbb9d9/docs/install.en.md) · [Download 1.0.0](https://github.com/TNTcraftHIM/RatLab/releases/tag/v1.0.0)
 
 **Everyone in the lobby needs all five Rat Lab plugins from the same build.** Press **F8 → Players** and select each name. All five versions should read **1.0.1**. This screen only shows reported versions, so it can’t distinguish different builds with the same version number.
 
@@ -23,9 +23,9 @@ Close the game. In Steam, browse the local files for Rat Game and find `Rat Game
 
 | Plugin package (choose one) | Manual installation |
 | --- | --- |
-| GitHub (`RatLab-v1.0.1.zip`) | Extract the ZIP beside `Rat Game.exe` and merge the `BepInEx/` folders. The ZIP contains only five DLLs under `BepInEx/plugins/` and `LICENSE` at the root. |
-| Nexus | Merge the ZIP’s `BepInEx/` folder into the folder containing `Rat Game.exe`. |
-| Thunderstore | Copy the five DLLs from the ZIP’s `plugins/` folder into the game’s `BepInEx/plugins/`. |
+| [GitHub](https://github.com/TNTcraftHIM/RatLab/releases/tag/v1.0.1) (`RatLab-v1.0.1.zip`) | Extract the ZIP beside `Rat Game.exe` and merge the `BepInEx/` folders. The ZIP contains only five DLLs under `BepInEx/plugins/` and `LICENSE` at the root. |
+| [Nexus Mods](https://www.nexusmods.com/ratgame/mods/10?tab=files) | Merge the ZIP’s `BepInEx/` folder into the folder containing `Rat Game.exe`. |
+| [Thunderstore](https://thunderstore.io/c/rat-game/p/TNTcraftHIM/RatLab/) | Copy the five DLLs from the ZIP’s `plugins/` folder into the game’s `BepInEx/plugins/`. |
 
 The Thunderstore manifest declares `BepInEx-BepInExPack-5.4.2305` as a dependency. If using a mod manager, avoid installing another copy manually. Manager installation still needs testing.
 

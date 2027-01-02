@@ -11,7 +11,7 @@ This guide uses `RatLab.API.dll` from the Rat Lab 1.0.0 release on GitHub. The r
 
 ## 1. Set up
 
-You need Rat Game on Windows x64, BepInEx 5.4.23.5, the five Rat Lab DLLs and the [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0). Install the first three using the [1.0.0 install guide](https://github.com/TNTcraftHIM/RatLab/blob/e7c0a61bd9f5bc4e5dd191436af87b402adbb9d9/docs/install.en.md) and check that the game starts. If you build against `RatLab.API.dll` from the [1.0.1 release candidate](install.en.md), the sample plugins will require Rat Lab 1.0.1 or later.
+You need Rat Game on Windows x64, BepInEx 5.4.23.5, the five Rat Lab DLLs and the [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0). Install the first three using the [1.0.0 install guide](https://github.com/TNTcraftHIM/RatLab/blob/e7c0a61bd9f5bc4e5dd191436af87b402adbb9d9/docs/install.en.md) and check that the game starts. If you build against `RatLab.API.dll` from the [1.0.1 release](install.en.md), the sample plugins will require Rat Lab 1.0.1 or later.
 
 These are the DLLs you compile against. The game folder is the one with `Rat Game.exe` in it. The profile folder belongs to the profile selected in your mod manager. You can open it from the settings page in r2modman. The mod manager column follows r2modman's install rules. The Rat Lab package has not been tested with a mod manager yet, so go by where the files really are on your PC.
 

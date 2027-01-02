@@ -12,7 +12,7 @@ Play in a private Versus lobby with one human chef. Everyone needs the same vers
 
 **[Download the public release](https://github.com/TNTcraftHIM/RatLab/releases/latest)** · [Get started](#get-started) · [All 19 roles](docs/guide/roles.md) · [Maps](docs/guide/maps.md)
 
-**v1.0.1 is a release candidate.** The public download is still v1.0.0. In the candidate, one rat and five decoys split at the turn. Three go left, three go right. Caged rats can try to squeeze out. A thick white outline marks nearby objects and clues for your current tasks. [More changes](release/GITHUB.md)
+**v1.0.1 is out.** One rat and five decoys split at the turn. Three go left, three go right. Caged rats can try to squeeze out. A thick white outline marks nearby objects and clues for your current tasks. [More changes](release/GITHUB.md)
 
 ## New rats
 
@@ -73,7 +73,7 @@ You can also run both microwaves at once, clog both toilets, get the ring and th
 **Upgrading by hand from 1.0.0?** Close the game, back up your `ratlab.*.cfg` files in `BepInEx/config/` and leave the originals in place. Move the old Rat Lab DLLs from `BepInEx/plugins/` and its subfolders to a backup outside the game folder. Include any `RatLab.MapLoader.dll` left by a test build. Keep BepInEx and your other mods.
 
 1. Close the game. Rat Lab requires [BepInEx 5.4.23.5 for Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5). If you don’t already have it, extract `BepInEx_win_x64_5.4.23.5.zip` into the folder containing `Rat Game.exe`.
-2. For a manual GitHub install, extract the Rat Lab plugin ZIP beside `Rat Game.exe` and merge the `BepInEx/` folders. If you’re testing the candidate, use `RatLab-v1.0.1.zip`. Keep just one copy of each of the five DLLs in `BepInEx/plugins/` or its subfolders.
+2. For a manual GitHub install, extract `RatLab-v1.0.1.zip` beside `Rat Game.exe` and merge the `BepInEx/` folders. Keep just one copy of each of the five DLLs in `BepInEx/plugins/` or its subfolders.
 3. Host a **Versus** lobby in the restaurant with a human chef. Wait for everyone, because nobody can join a modded round midway. Open **F8 → Players** and select each name. Check that API, Config, QoL, Advanced and Rooms all show the same version for everyone.
 4. Start. The top of the screen shows your role and its keys. Rats hold **Tab** to see the tasks. To change the rules, the host presses **F8** in the lobby.
 
@@ -83,7 +83,7 @@ The [install guide](docs/install.en.md) covers Nexus Mods, Thunderstore, updates
 
 **Windows x64** · Rat Game Build 27255890
 
-- Earlier builds were tested with up to three isolated copies on one PC. A full Steam round on separate PCs is still unverified.
+- On one PC, we tested the lobby and tasks with two clients and location pings with three clients running the four core plugins. We haven’t verified a full Steam round on separate PCs.
 - Full lobbies, mod manager installs and other mods alongside Rat Lab are untested.
 - Lobbies hold up to 16 players by default, including the chef.
 - If the API or Advanced version check fails, that round uses the original roles and tasks. The host sees who to check.

@@ -1,6 +1,6 @@
 # Rat Lab v1.0.1 安装与开房指南 · 插件 1.0.1
 
-[English](install.en.md) · [职业手册](guide/roles.zh-CN.md) · [地图手册](guide/maps.zh-CN.md) · [开房指南](first-night.md) · [1.0.0 安装说明](https://github.com/TNTcraftHIM/RatLab/blob/e7c0a61bd9f5bc4e5dd191436af87b402adbb9d9/docs/install.md)
+[English](install.en.md) · [职业手册](guide/roles.zh-CN.md) · [地图手册](guide/maps.zh-CN.md) · [开房指南](first-night.md) · [1.0.0 安装说明](https://github.com/TNTcraftHIM/RatLab/blob/e7c0a61bd9f5bc4e5dd191436af87b402adbb9d9/docs/install.md) · [1.0.0 下载](https://github.com/TNTcraftHIM/RatLab/releases/tag/v1.0.0)
 
 Steam 版 Rat Game · Windows x64 · 游戏 Build 27255890
 
@@ -23,9 +23,9 @@ Steam 版 Rat Game · Windows x64 · 游戏 Build 27255890
 
 | 插件包（任选一个） | 手动安装 |
 | --- | --- |
-| GitHub（`RatLab-v1.0.1.zip`） | 解压到 `Rat Game.exe` 所在目录，合并 `BepInEx/` 文件夹。包内只有 `BepInEx/plugins/` 下的五个 DLL 和根目录的 `LICENSE` |
-| Nexus | 将包内 `BepInEx/` 文件夹合并到 `Rat Game.exe` 所在目录 |
-| Thunderstore | 把包内 `plugins/` 文件夹中的五个 DLL 放入游戏目录的 `BepInEx/plugins/` |
+| [GitHub](https://github.com/TNTcraftHIM/RatLab/releases/tag/v1.0.1)（`RatLab-v1.0.1.zip`） | 解压到 `Rat Game.exe` 所在目录，合并 `BepInEx/` 文件夹。包内只有 `BepInEx/plugins/` 下的五个 DLL 和根目录的 `LICENSE` |
+| [Nexus Mods](https://www.nexusmods.com/ratgame/mods/10?tab=files) | 将包内 `BepInEx/` 文件夹合并到 `Rat Game.exe` 所在目录 |
+| [Thunderstore](https://thunderstore.io/c/rat-game/p/TNTcraftHIM/RatLab/) | 把包内 `plugins/` 文件夹中的五个 DLL 放入游戏目录的 `BepInEx/plugins/` |
 
 Thunderstore 的管理器依赖为 `BepInEx-BepInExPack-5.4.2305`。使用管理器时不要再手动装一份。
 

@@ -112,7 +112,7 @@
 | 4 | 大厅测试和生命周期场景核对先查核心、再查玩法，提示写出是谁 | 无 |
 | 5 | 无 | 只能发布时人工核对 |
 | 6 | 成品检查固定断线英文和收发两端的比较。[三端探针](../tests/RatLab.LocalTrio/README.md#中途加入)核对弹窗和返厅再入 | 同批跨电脑复核 |
-| 7 | 按[设置清单](../tests/RatLab.LobbyPair/ReleaseConfigKeys.txt)核对 1.0.1 候选版五个插件的 134 个键，Rooms 只绑定 `Mode`、`Room`、`Screen`。[房型检查](../extensions/RatLab.Rooms/tests/Program.cs)核对配置、房型和布局的映射 | 用旧配置复核升级和重载 |
+| 7 | 按[设置清单](../tests/RatLab.LobbyPair/ReleaseConfigKeys.txt)核对 1.0.1 正式版五个插件的 134 个键，Rooms 只绑定 `Mode`、`Room`、`Screen`。[房型检查](../extensions/RatLab.Rooms/tests/Program.cs)核对配置、房型和布局的映射 | 用旧配置复核升级和重载 |
 | 8 | 旧版布局文件的读写与导入测试随插件退役 | 历史结果按原批次保留 |
 | 9 | [公开接口检查](../tests/RatLab.ContractCheck/PublicApi.cs)对比`RatLab.API` 的真实成员，包含枚举值、可选参数和给已发布接口新增的必需成员。成品检查另查其余四个插件类没有公开 | 发布后保留上一版第三方 DLL 实测 |
 | 10 | 成品检查固定五个插件的 GUID，打包脚本固定 DLL 文件名 | 无 |
