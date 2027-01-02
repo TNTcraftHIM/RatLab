@@ -91,27 +91,36 @@ internal static partial class RoomChecks
         if (!chef.IsControlled)
             ReorderLab.SwitchSide();
         yield return Delay(.3f);
-        yield return Route("chef up stairs A", chef, At(6.9f, 0, .6f), At(6.9f, 0, 1.3f), At(6.9f, floor, 7.5f));
-        yield return Route("chef down stairs A", chef, At(6.9f, floor, 7.9f), At(6.9f, 0, .9f));
-        yield return Route("chef loop", chef, At(6.9f, 0, .6f), At(6.9f, floor, 7.9f), At(14.9f, floor, 7.6f), At(14.9f, floor, 0f), At(13.2f, floor, -1.5f), At(13.2f, floor, -10f), At(14.85f, floor, -10f), At(14.85f, 0, -2.6f));
-        yield return Route("chef crosses the hall", chef, At(6.9f, 0, .6f), At(13f, 0, -1f), At(14.85f, 0, -2.6f));
-        yield return Route("chef from the east gallery back to the hall centre", chef, At(14.9f, floor, 2f), At(14.9f, floor, 7.6f), At(6.9f, floor, 7.9f), At(6.9f, 0, .9f), At(9f, 0, .6f));
-        yield return Route("chef from the south floor back to the hall centre", chef, At(13.2f, floor, -1f), At(13.2f, floor, -10f), At(14.85f, floor, -10f), At(14.85f, 0, -2.8f), At(9f, 0, .6f));
+        yield return Route("chef up stairs A", chef, At(7f, 0, 5.6f), At(7f, 0, 4.9f), At(7f, floor, -1.6f));
+        yield return Route("chef down stairs A", chef, At(7f, floor, -1.9f), At(7f, 0, 5.4f));
+        yield return Route("chef from the foot of A up, through the upper floor and down B", chef, At(7f, 0, 5.6f), At(7f, floor, -1.6f), At(7.1f, floor, -6.5f), At(14.3f, floor, -6.5f), At(14.3f, 0, 1.6f));
+        yield return Route("chef from B back to A across the hall", chef, At(14.3f, 0, 1.6f), At(12.7f, 0, 2.9f), At(8.45f, 0, 2.9f), At(8.45f, 0, 5.6f), At(7f, 0, 5.8f));
+        yield return Route("chef down B from the middle of the south room", chef, At(11f, floor, -6.5f), At(14.3f, floor, -6.5f), At(14.3f, 0, 1.6f));
+        // 从走廊的缺口直接走下去。落稳就算，不该晕，也不该卡在房梁上。
+        ReorderPosition(chef, At(11f, floor, -6.5f), Vector3.left);
+        yield return Delay(.6f);
+        float stepped = Time.fixedTime;
+        yield return March(chef, At(7.3f, floor, NativeLoft.Drop.z), .3f, stop: false);
+        yield return March(chef, At(8.75f, 0, NativeLoft.Drop.z), .12f, limit: 3f);
+        while (Time.fixedTime - stepped < 8f && (!chef.CharacterController.isGrounded || chef.CharacterController.bounds.min.y > .2f))
+            yield return tick;
+        var landed = chef.CharacterController.bounds;
+        Check($"loft chef steps off the gap and lands in {Time.fixedTime - stepped:F2}s from the middle of the south room, at {landed.center:F2} feet {landed.min.y:F2}", landed.min.y < .2f && chef.CanControlCharacter());
         var passenger = Exercises.Mice[1];
         var grip = passenger.GetComponentInChildren<RatPickupInteractable>(true);
-        ReorderPosition(chef, At(6.9f, 0, .6f), Vector3.forward);
+        ReorderPosition(chef, At(7f, 0, 5.8f), Vector3.back);
         yield return Delay(.4f);
         grip.PickUpRatServerRpc(new(passenger), new(chef));
         yield return Delay(.5f);
         Check("loft chef picks up the practice rat", chef.HeldRat == passenger && passenger.IsHeldByChef);
-        yield return Route("chef carrying a rat up stairs A", chef, At(6.9f, 0, .6f), At(6.9f, floor, 7.5f));
+        yield return Route("chef carrying a rat up stairs A", chef, At(7f, 0, 5.6f), At(7f, floor, -1.6f));
         Check("loft chef still holds the same rat upstairs", chef.HeldRat == passenger && passenger.IsHeldByChef);
 
         if (chef.IsControlled)
             ReorderLab.SwitchSide();
         yield return Delay(.5f);
         rat = Exercises.Mice.First(mouse => mouse.IsControlled);
-        yield return Route("rat up stairs A", rat, At(6.5f, 0, .9f), At(6.5f, floor, 7.4f));
+        yield return Route("rat up stairs A", rat, At(6.6f, 0, 5.5f), At(6.6f, floor, -1.5f));
 
         // 从北栏杆下面起跳，落到东边那盏灯，再轻轻走下去落在桌上，最后下地。
         // 上一项摔晕了就叫醒，不然后面几项都动不了。
@@ -126,41 +135,45 @@ internal static partial class RoomChecks
             yield return Awake();
             ReorderPosition(rat, start, goal - start);
             yield return Delay(.5f);
-            yield return March(rat, goal, .35f, sprint, run, 4f);
+            yield return March(rat, goal, .2f, sprint, run, 4f);
             yield return Delay(.8f);
             var feet = rat.CharacterController.bounds;
             string below = Physics.Raycast(goal + Vector3.up * .2f, Vector3.down, out var hit, 5f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ? $"{hit.collider.name}@{hit.point.y:F2}" : "nothing";
             Check($"loft {name} ({below}) lands at {feet.center:F2} feet {feet.min.y:F2}, wanted {top:F2}, stunned={rat.IsStunnedOrDead()}", !rat.IsStunnedOrDead() && Mathf.Abs(feet.min.y - top) < .15f);
         }
-        // 花架：朝下一层起跳，落稳再跳。最后一跳穿过楼板的洞。
+        // 柱子上的搁板：朝下一层起跳，落稳再跳。最后一跳绕过柱子上二楼。
         IEnumerator Shelves(Vector3 start)
         {
-            float began = Time.time;
+            float began = Time.time, z = NativeLoft.ShelfTop.z;
             ReorderPosition(rat, start, Vector3.right);
             yield return Delay(.4f);
-            foreach (var (x, y) in new[] { (12.55f, .975f), (13.35f, 1.875f), (12.55f, 2.775f), (13.3f, 3.625f) })
+            foreach (var (x, y) in new[] { (9.6f, .975f), (10.4f, 1.875f), (9.6f, 2.775f), (10.4f, 3.625f) })
             {
-                yield return March(rat, At(x, y, 8.45f), .18f, false, .02f, 2.5f);
+                yield return March(rat, At(x, y, z), .18f, false, .02f, 2.5f);
                 yield return Delay(.35f);
                 float feet = rat.CharacterController.bounds.min.y;
                 Room.Trace($"Loft shelf {y:F2} at={rat.CharacterController.bounds.center:F2} feet={feet:F2}");
             }
-            yield return March(rat, At(13.0f, floor, 7.4f), .2f, false, 0f, 2.5f);
+            yield return March(rat, At(10.8f, floor, -5.8f), .2f, false, 0f, 2.5f);
             yield return Delay(.4f);
             float top = rat.CharacterController.bounds.min.y;
             Check($"loft rat climbs the shelves in {Time.time - began - .4f:F1}s, feet={top:F2}", Mathf.Abs(top - floor) < .2f);
         }
-        yield return Leap("rail to chandelier", At(12.4f, floor, 8.4f), At(12.4f, 2.9f, 5.2f), 2.9f, false, 1.25f);
-        yield return Leap("chandelier to table", At(12.4f, 2.9f, 5.1f), At(12.4f, 1.14f, 4.12f), 1.14f, false, -1);
-        yield return Leap("beam to chandelier", At(9.7f, floor, 3f), At(9.6f, 2.9f, 3.9f), 2.9f, false, -1);
+        var lampA = NativeLoft.LampA;
+        var lampB = NativeLoft.LampB;
+        yield return Leap("beam to chandelier", At(9.2f, 4.45f, -1f), lampA, lampA.y, false, -1);
+        yield return Leap("chandelier to table", lampA, At(10.35f, 1.14f, 1.25f), 1.14f, false, -1);
         yield return Awake();
-        yield return Route("rat along the beam into the duct", rat, At(14.5f, floor, 3f), At(9f, 4.45f, 3f), At(5.6f, 4.4f, 3f));
-        yield return Shelves(At(11.6f, 0, 8.45f));
+        yield return Route("rat over the beams to the north lamp", rat, At(8.1f, floor, -2f), At(8.11f, 4.45f, .2f), At(8.11f, 4.45f, 3f), At(10.4f, 4.45f, 3f));
+        yield return Leap("north beam to chandelier", At(10.4f, 4.45f, 3f), lampB, lampB.y, false, .02f);
+        yield return Leap("north chandelier to table", lampB, At(10.95f, 1.14f, 5.5f), 1.14f, false, -1);
+        yield return Shelves(At(8.7f, 0, -4.37f));
         yield return Awake();
-        yield return Route("rat out of the duct onto the beam", rat, At(5.0f, 4.4f, 3f), At(9f, 4.45f, 3f), At(14.6f, floor, 3f));
-        ReorderPosition(rat, At(10.6f, floor, 6.9f), Vector3.back);
+        yield return Route("rat out of the duct into the south room", rat, At(5f, 4.4f, -6.4f), At(5.7f, 4.4f, -6.4f), At(7.2f, floor, -6.4f));
+        yield return Route("rat from the south room into the duct", rat, At(7.2f, floor, -6.4f), At(5.7f, 4.4f, -6.4f), At(5f, 4.4f, -6.4f));
+        ReorderPosition(rat, At(12f, floor, -5.1f), Vector3.forward);
         yield return Delay(.4f);
-        yield return March(rat, At(10.6f, 0, 6f), .3f, limit: 3f);
+        yield return March(rat, At(12f, 0, -4.3f), .3f, limit: 3f);
         yield return Delay(.8f);
         Check($"loft a straight drop to the floor still stuns, stunned={rat.IsStunnedOrDead()} feet={rat.CharacterController.bounds.min.y:F2}", rat.IsStunnedOrDead());
 
@@ -168,19 +181,19 @@ internal static partial class RoomChecks
         yield return Awake();
         var ring = Ring();
         Room.Trace($"Loft ring at={ring.transform.position:F3} spot={NativeLoft.RingSpot:F3} box={GameObject.Find("ring_box").transform.position:F3} held={(bool)ring.HeldBy} kinematic={ring.GetComponent<Rigidbody>().isKinematic} below={(Physics.Raycast(NativeLoft.RingSpot, Vector3.down, out var under, 9f) ? under.collider.name + "@" + under.point.y.ToString("F3") : "-")}");
-        ReorderPosition(rat, NativeLoft.RingSpot + new Vector3(0, -.04f, -.34f), Vector3.forward);
+        ReorderPosition(rat, NativeLoft.RingSpot + new Vector3(0, -.04f, .27f), Vector3.back);
         yield return Delay(.4f);
-        foreach (var step in LayoutDrills.Aim(rat, ring, Vector3.forward))
+        foreach (var step in LayoutDrills.Aim(rat, ring, Vector3.back))
             yield return step;
         yield return ReorderPress(rat, ring, "pick up ring upstairs");
         Check($"loft rat takes the ring from the table upstairs, feet={rat.CharacterController.bounds.min.y:F2}", rat.HeldObject == ring && !ring.IsCompleted);
         float carried = Time.time;
-        ReorderPosition(rat, NativeLoft.RingSpot + new Vector3(0, -.04f, -.34f), Vector3.back);
-        yield return Route("rat carrying the ring to the north railing", rat, At(8.6f, floor, -3.8f), At(13.6f, floor, -1f), At(15f, floor, 1f), At(15f, floor, 7.7f), At(12.2f, floor, 7.6f));
-        Room.Trace($"Loft ring to the railing {Time.time - carried:F1}s");
-        yield return Leap("ring: rail to chandelier", At(12.4f, floor, 8.4f), At(12.4f, 2.9f, 5.2f), 2.9f, false, 1.25f);
+                yield return Route("rat carrying the ring to the gallery", rat, At(7.3f, floor, -8f), At(7.3f, floor, -2.6f));
+        Room.Trace($"Loft ring to the gallery {Time.time - carried:F1}s");
+        yield return Route("rat carrying the ring along the beam", rat, At(7.9f, floor, -1.9f), At(8.05f, 4.45f, -1f), At(9.2f, 4.45f, -1f));
+        yield return Leap("ring: beam to chandelier", At(9.2f, 4.45f, -1f), lampA, lampA.y, false, -1);
         Check("loft ring survives the first jump", rat.HeldObject == ring);
-        yield return Leap("ring: chandelier to table", At(12.4f, 2.9f, 5.1f), At(12.4f, 1.14f, 4.12f), 1.14f, false, -1);
+        yield return Leap("ring: chandelier to table", lampA, At(10.35f, 1.14f, 1.25f), 1.14f, false, -1);
         Check("loft ring survives the landing on the table", rat.HeldObject == ring);
         if (rat.HeldObject == ring)
         {
@@ -194,7 +207,7 @@ internal static partial class RoomChecks
         ReorderPosition(chef, At(-3, 0, -8.5f), Vector3.forward);
         if (chef.HeldRat == passenger)
             grip.DropRatServerRpc(new(passenger), new(chef));
-        ReorderPosition(rat, At(6.5f, 0, .9f), Vector3.forward);
+        ReorderPosition(rat, At(7f, 0, 5.6f), Vector3.back);
         yield return Delay(.5f);
 
         var game = GameManager.instance;
@@ -203,7 +216,7 @@ internal static partial class RoomChecks
         var sheets = loft.GetComponentsInChildren<MeshFilter>().Select(m => m.sharedMesh)
             .Where(m => m && m.name == "RatLab · Loft sheet").ToArray();
         var lamp = GameObject.Find("Lamp (7)").transform;
-        var home = lamp.position - Vector3.up * floor;
+        var home = lamp.position;
         var tiles = UnfinishedFloors().Where(t => !t.transform.IsChildOf(loft.transform) &&
             t.sharedMaterials.Any(m => m && m.name == "RatLab · Open")).ToArray();
         var solids = tiles.Select(t => t.GetComponent<Collider>()).Where(c => c && !c.enabled).ToArray();
@@ -216,14 +229,14 @@ internal static partial class RoomChecks
         yield return Delay(.3f);
         CheckReorderInk(0);
         ReorderFourTables("loft restored", 0, GameObject.Find("BigTable"));
-        Check("loft double reset removes the whole upper floor and its lights and returns the window lamp",
+        Check("loft double reset removes the whole upper floor and its lights and leaves the hall lamp alone",
             !NativeReorder.Active && NativeReorder.Layout == 0 && !NativeLoft.Active &&
             parts.All(t => !t) && sheets.All(m => !m) && lamp && Near(lamp.position, home));
         Check("loft restores the stock ceiling and floor colliders", tiles.All(t => t &&
             t.sharedMaterials.Any(m => m && m.name == "Ceiling")) && solids.All(c => c && c.enabled));
         ClosingFloor();
         // 原楼梯 A 中段现在应当是平地。
-        yield return March(rat, At(6.5f, 0, 4f));
+        yield return March(rat, At(7f, 0, 2.5f));
         var ratBody = rat.CharacterController;
         Check($"loft rat walks through the former stairs on the original floor, feet={ratBody.bounds.min.y:F2}",
             arrived && ratBody.isGrounded && Mathf.Abs(ratBody.bounds.min.y) < .15f && Round.Active &&

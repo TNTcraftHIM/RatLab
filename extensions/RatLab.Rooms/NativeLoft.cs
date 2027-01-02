@@ -9,24 +9,29 @@ using Object = UnityEngine.Object;
 namespace RatLab.Rooms;
 
 /// <summary>
-/// 跃层餐厅。原来的天花板就是二楼的楼板，中间敞开一块能看见楼下。厨师走两座对角的楼梯，
-/// 老鼠还能钻吧台顶上的原版鼠道、爬东北角的花架，也敢从中空往下跳。
+/// 跃层餐厅。原来的天花板就是二楼的楼板。二楼只有南边一间，加西边一小段走廊，北边整块敞着，站在走廊上看得见大半个餐厅。
+/// 厨师走两座楼梯，也能从走廊的缺口直接跳下去。老鼠还能钻吧台顶上的原版鼠道、爬柱子上的搁板，从吊灯落到桌上不会摔晕。
 /// </summary>
 internal static class NativeLoft
 {
     internal const int Layout = ShortcutRoute.LoftLayout;
     internal const string RootName = "RatLab · Loft";
 
-    // 原版顶板厚 4.30～4.40 米，房梁顶 4.45 米。二楼地板盖过房梁，只有中空那一段房梁露在外面，老鼠能走。
+    // 原版顶板厚 4.30～4.40 米，房梁顶 4.45 米。二楼地板盖过房梁，敞开的地方房梁露在外面，老鼠能走。
     internal const float Floor = 4.46f;
-    private const float Under = NativeReorder.CeilingY, DuctRoof = 4.90f, West = 6f, RailTop = .95f, RailLow = .45f;
-    // 二楼的外墙照一楼翻一份，门也翻，只是画面，推不开。
-    // 二楼：x 6～16，z -11～9。中空和两处梯井从里面挖掉。
-    private static readonly Rect Hall = Rect.MinMaxRect(West, -11f, 16f, 9f);
-    private static readonly Rect Atrium = Rect.MinMaxRect(7.7f, 1f, 14f, 7f), StairsA = Rect.MinMaxRect(6.1f, 1f, 7.7f, 7f), StairsB = Rect.MinMaxRect(14f, -9f, 16f, -5f),
-        Shaft = Rect.MinMaxRect(12.6f, 7.9f, 13.3f, 8.7f);
-    internal static readonly Vector3 RingSpot = new(8.1f, Floor + 1.58f, -5.2f);
-    private static readonly string[] Shell = { "wall", "corner_", "floor", "doorway", "BigWindow", "zuil", "WorkingDoor", "door_to_outside" };
+    private const float Under = NativeReorder.CeilingY, DuctRoof = 4.90f, West = 6f, RailTop = .95f, Edge = .25f;
+    // 原版最窄的主过道半径 0.7 米（东窗边）。二楼的过道都按 1.7 米以上留。
+    private static readonly Rect South = Rect.MinMaxRect(West, -11f, 16f, -5f), Gallery = Rect.MinMaxRect(West, -5f, 8.2f, -.85f);
+    private static readonly Rect[] Open = { Rect.MinMaxRect(Gallery.xMax, -5f, 16f, 9f), Rect.MinMaxRect(West, Gallery.yMax, Gallery.xMax, 9f) };
+    // 楼梯 A 贴着走廊北头往南上，底下留着原版通西边那条路。楼梯 B 在东窗边往南上，让开 15.14 米处的两根壁柱。
+    internal static readonly Vector3 FootA = new(7f, 0, 4.85f), CrestA = new(7f, Floor, -.85f), FootB = new(14.3f, 0, 1f), CrestB = new(14.3f, Floor, -5f);
+    private const float Wide = 1.6f;
+    // 走廊栏杆的缺口，厨师从这里跳下去。落点在两根房梁之间，离吊灯五米远。
+    internal static readonly Vector3 Drop = new(Gallery.xMax, Floor, -4f);
+    private const float DropWidth = 1.4f;
+    internal static readonly Vector3 LampA = new(9.45f, 2.9f, .35f), LampB = new(10.45f, 2.9f, 4.5f), RatHole = new(West, Floor, -6.4f), ShelfTop = new(10.4f, 3.625f, -4.37f);
+    internal static readonly Vector3 RingSpot = new(7.45f, Floor + 1.58f, -9.1f);
+    private static readonly string[] Shell = { "wall", "corner_", "floor", "doorway", "BigWindow", "zuil", "WorkingDoor" };
     private static readonly string[] Passes = { "GBuffer", "DepthOnly", "DepthForwardOnly", "Forward", "ForwardOnly", "MotionVectors", "ShadowCaster" };
 
     private static GameObject _root;
@@ -39,19 +44,15 @@ internal static class NativeLoft
     internal static void Select(NativeReorder.Plan plan)
     {
         var up = Vector3.up * Floor;
-        // 东窗两张长桌挡着楼梯 B，和高脚桌一起搬上二楼。
-        Carry(plan, new Vector2(14.55f, 1f), 1.55f, new Vector2(11.6f, -3.4f), up);
-        Carry(plan, new Vector2(14.55f, -2.82f), 1.55f, new Vector2(11.6f, -7.6f), up);
-        Carry(plan, new Vector2(14.32f, 5.03f), 1.5f, new Vector2(8.1f, -5.6f), up);
-        // 两张圆桌摆到吊灯正下方，从灯上跳下来刚好落在桌面。
-        Carry(plan, new Vector2(10.735f, 4.94f), 1.5f, new Vector2(9.6f, 4f), default);
-        Carry(plan, new Vector2(10.035f, 1.04f), 1.5f, new Vector2(12.4f, 5.2f), default);
+        // 东窗两张长桌挡着楼梯 B，和高脚桌一起搬上二楼，靠南墙排成一行，北边留一条 2.7 米宽的过道。
+        Carry(plan, new Vector2(14.55f, 1f), 1.55f, new Vector2(11.55f, -9.3f), up);
+        Carry(plan, new Vector2(14.55f, -2.82f), 1.55f, new Vector2(14.35f, -9.3f), up);
+        Carry(plan, new Vector2(14.32f, 5.03f), 1.5f, new Vector2(7.45f, -9.5f), up);
+        // 大厅的笼子原来可能刷在楼梯 A 脚下，挪到高脚桌腾出来的东北角，旁边就是原版的鼠洞。
+        plan.Move(plan.Find("CageSpawn (2)", 8.03f, 4.154f), new Vector3(13.7f, 0, 5.1f), Quaternion.identity);
         // 戒指搁在楼上的高脚桌上，鼠窝都在楼下。桌面高 1.54 米，盒子和戒指照原来的高低差放。
         plan.Move(plan.Find("ring_box", -10.668f, -6.436f), RingSpot, Quaternion.identity);
         plan.Move(plan.Find("RingInteractable", -10.664f, -6.429f), RingSpot + new Vector3(.004f, .023f, .007f), Quaternion.identity);
-        // 北窗那盏灯的吊点没有了，升到二楼的顶上。
-        var lamp = plan.Find("Lamp (7)", 11.61f, 5.28f);
-        plan.Move(lamp, lamp.position + Vector3.up * Floor, Quaternion.identity);
     }
 
     // 一桌连椅子、蜡烛、餐具和刷物点整组搬。按原位置的半径认，只认家具和刷物点。
@@ -82,21 +83,31 @@ internal static class NativeLoft
         _root = new GameObject(RootName);
         var root = _root.transform;
         var meshes = roots.Where(go => go != _root).SelectMany(go => go.GetComponentsInChildren<MeshRenderer>()).Where(mesh => mesh.enabled && mesh.sharedMaterial).ToArray();
-        var ceiling = meshes.SelectMany(mesh => mesh.sharedMaterials).First(look => look && look.name == "Ceiling");
-        var planks = meshes.SelectMany(mesh => mesh.sharedMaterials).First(look => look && look.name == "FloorPlanks");
-        var paint = meshes.SelectMany(mesh => mesh.sharedMaterials).First(look => look && look.name == "Wall2_Painted");
+        Material Look(string name) => meshes.SelectMany(mesh => mesh.sharedMaterials).First(look => look && look.name == name);
+        var ceiling = Look("Ceiling");
+        var planks = Look("FloorPlanks");
+        var yellow = Look("Wall2_Painted");
+        var red = Look("Wall_Painted2");
+        var panel = Look("PlankenHoog");
+        var balk = Look("CeilingBalk");
         var wood = meshes.First(mesh => mesh.name == "plankje (4)").sharedMaterial;
         _clear = new Material(ceiling) { name = "RatLab · Open", hideFlags = HideFlags.DontSave };
         foreach (string pass in Passes)
             _clear.SetShaderPassEnabled(pass, false);
         Owned.Add(_clear);
+        // 西墙和东北角借南墙的整块墙板，鼠洞借厨房那块。先记下来，下面的循环会关掉其中几片。
+        MeshRenderer[] Panel(string name, float x, float z) => plan.Find(name, x, z).GetComponentsInChildren<MeshRenderer>()
+            .Where(mesh => mesh.bounds.size.y > .05f && mesh.sharedMaterial.name is not ("CeilingWall" or "MuurKruipruimte") && !mesh.sharedMaterials.Any(part => part && part.name == "Ceiling") && mesh.bounds.max.y > .05f).ToArray();
+        var board = Panel("wall (26)", 7f, -10f);
+        var hole = Panel("wall_with_rathole (2)", 1f, -10f);
+        var corner = Panel("corner_90_degrees (3)", 15f, -10f);
 
         foreach (var mesh in meshes)
         {
             var box = mesh.bounds;
             string kind = mesh.transform.root.name, look = mesh.sharedMaterial.name;
             bool tile = mesh.sharedMaterials.Any(part => part && part.name == "Ceiling");
-            bool open = tile && (box.Overlaps(Atrium) || box.Overlaps(StairsB) || box.Overlaps(Shaft));
+            bool open = tile && Open.Any(area => box.Overlaps(area));
             if (mesh.name == "Ceiling")
             {
                 // 夹层的顶盖着整间餐厅，只给西边的鼠道留下。
@@ -106,15 +117,27 @@ internal static class NativeLoft
                 Solid(root, new Vector3((box.min.x + West) * .5f, DuctRoof + .05f, box.center.z), new Vector3(West - box.min.x, .1f, box.size.z));
                 continue;
             }
-            // 横在楼梯 B 头顶的那根房梁截到梯井边上，不然厨师走到一半会撞头。
-            if (look == "CeilingBalk" && box.center.z > StairsB.yMin + .5f && box.center.z < StairsB.yMax - .5f)
+            // 房梁横在楼梯头顶的那几段截掉，不然厨师走到一半会撞头。
+            if (look == "CeilingBalk")
+            {
+                foreach (var (foot, crest) in new[] { (FootA, CrestA), (FootB, CrestB) })
+                    if (box.center.z > crest.z + .01f && box.center.z < foot.z && Tread(foot, crest, box.center.z - .6f) > box.min.y - 2.5f)
+                    {
+                        Off(mesh);
+                        Off(mesh.GetComponent<Collider>());
+                        foreach (var (from, to) in new[] { (box.min.x, foot.x - Wide * .5f - .1f), (foot.x + Wide * .5f + .1f, box.max.x) })
+                            Block(root, mesh.sharedMaterial, new Vector3((from + to) * .5f, box.center.y, box.center.z), new Vector3(to - from, box.size.y, box.size.z));
+                    }
+                continue;
+            }
+            // 一楼东侧有一道两米宽的隔墙，只到一楼的顶，上面盖一条木头。
+            // 鼠道东头原来封死在西墙这条线上，二楼的西墙自己会挡，只在鼠洞那里放行。
+            if (kind.StartsWith("ceiling_wall", StringComparison.Ordinal) && Mathf.Abs(box.center.x - West) < .15f)
             {
                 Off(mesh);
                 Off(mesh.GetComponent<Collider>());
-                Block(root, mesh.sharedMaterial, new Vector3((box.min.x + StairsB.xMin) * .5f, box.center.y, box.center.z), new Vector3(StairsB.xMin - box.min.x, box.size.y, box.size.z));
                 continue;
             }
-            // 一楼东侧有一道两米宽的隔墙，二楼不砌，不然东边的走廊就断了。
             bool nib = box.center.x is > 13.7f and < 16f && box.center.z is > 2.7f and < 3.3f && box.size.z < .5f;
             if (look == "CeilingWall" && box.max.x > West + .05f && box.min.x > West - .2f)
             {
@@ -123,77 +146,110 @@ internal static class NativeLoft
                     Off(mesh.GetComponent<Collider>());
                 continue;
             }
-            if (nib)
-                continue;
-            if (!Array.Exists(Shell, name => kind.StartsWith(name, StringComparison.Ordinal)) || box.center.x < West || box.center.x > 16.2f || box.center.z is < -11.1f or > 9.1f || box.min.y < -.2f || look == "MuurKruipruimte")
+            if (nib || look == "MuurKruipruimte" || box.min.y < -.2f || box.center.x < West || box.center.x > 16.2f || box.center.z is < -11.1f or > 9.1f ||
+                !Array.Exists(Shell, name => kind.StartsWith(name, StringComparison.Ordinal)))
                 continue;
             var looks = mesh.sharedMaterials;
-            // 敞开的几块不铺二楼地板，只留着当屋顶。
-            Copy(root, mesh, open ? looks.Select(part => part.name == "Ceiling" ? part : _clear).ToArray() : looks.Select(part => part.name == "CeilingKruipruimte" ? _clear : part).ToArray());
+            // 大门那个斜角，二楼改成普通墙角。敞开的几块不铺二楼地板，只留着当屋顶。
+            if (!kind.StartsWith("doorway_45", StringComparison.Ordinal) || tile)
+                Copy(root, mesh, open ? looks.Select(part => part.name == "Ceiling" ? part : _clear).ToArray() : looks.Select(part => part.name == "CeilingKruipruimte" ? _clear : part).ToArray(),
+                    mesh.transform.position + Vector3.up * Floor, mesh.transform.rotation);
             if (!open)
                 continue;
             Undo.Add(() => { if (mesh) mesh.sharedMaterials = looks; });
             mesh.sharedMaterials = looks.Select(part => part.name == "Ceiling" ? _clear : part).ToArray();
-            // 这块地砖的碰撞连着地板和顶板，换成两块平板。
+            // 这块地砖的碰撞连着地板和顶板，换成平板。没挖掉的边角补上顶板和地板。
             Off(mesh.GetComponent<Collider>());
             Solid(root, new Vector3(box.center.x, -.05f, box.center.z), new Vector3(box.size.x, .1f, box.size.z));
-        }
-
-        // 楼板：二楼整块，减去中空、两处梯井和花架的洞。原来的顶板留着的地方也铺，走起来是同一层。
-        foreach (var part in Cut(Rect.MinMaxRect(West, -11f, 16f, 9f), Atrium, StairsA, StairsB, Shaft))
-            Solid(root, new Vector3(part.center.x, (Under + Floor) * .5f, part.center.y), new Vector3(part.width, Floor - Under, part.height));
-        // 敞开的地砖里没挖掉的边角，补上顶板和地板的画面。
-        foreach (var tile in new[] { Rect.MinMaxRect(4f, 1f, 14f, 7f), Rect.MinMaxRect(14f, -9f, 16f, -5f), Rect.MinMaxRect(10f, 7f, 14f, 9f) })
-            foreach (var part in Cut(tile, Atrium, StairsA, StairsB, Shaft))
+            foreach (var part in Cut(Rect.MinMaxRect(box.min.x, box.min.z, box.max.x, box.max.z), Open))
             {
                 Sheet(root, ceiling, Under, part, down: true);
                 if (part.xMax > West + .01f)
                     Sheet(root, planks, Floor, part, down: false);
+                else
+                    Solid(root, new Vector3(part.center.x, (Under + 4.4f) * .5f, part.center.y), new Vector3(part.width, 4.4f - Under, part.height));
             }
-        Solid(root, new Vector3(5f, (Under + 4.4f) * .5f, 4f), new Vector3(2f, 4.4f - Under, 6f));
-        foreach (var hole in new[] { Atrium, StairsA, StairsB, Shaft })
-            Lip(root, wood, hole);
+        }
 
-        // 四面墙和屋顶。西墙留一个鼠洞，通进原版鼠道。
+        // 楼板是两整块平板，原来的顶板留着的地方也铺，走起来是同一层。
+        foreach (var part in new[] { South, Gallery })
+            Solid(root, new Vector3(part.center.x, (Under + Floor) * .5f, part.center.y), new Vector3(part.width, Floor - Under, part.height));
+        void Trim(float x0, float z0, float x1, float z1, float y, float h, float t) =>
+            Block(root, wood, new Vector3((x0 + x1) * .5f, y, (z0 + z1) * .5f), new Vector3(Mathf.Max(t, x1 - x0), h, Mathf.Max(t, z1 - z0)), solid: false);
+        // 楼板的断面包一圈木头。一楼墙顶和二楼墙脚之间差 6 厘米，用一条腰线盖住。
+        float side = (Under + Floor) * .5f, thick = Floor - Under + .02f;
+        Trim(Gallery.xMax - .02f, -5f, 16f, -5f, side, thick, .05f);
+        Trim(Gallery.xMax, -5f, Gallery.xMax, Gallery.yMax, side, thick, .05f);
+        Trim(West, Gallery.yMax, Gallery.xMax, Gallery.yMax, side, thick, .05f);
+        Trim(West, 8.78f, 15.8f, 8.78f, Floor - .04f, .2f, .06f);
+        Trim(15.78f, -5f, 15.78f, 8.8f, Floor - .04f, .2f, .06f);
+        Trim(West + .02f, Gallery.yMax, West + .02f, 8.8f, Floor - .08f, .28f, .06f);
+        Block(root, wood, new Vector3(14.9f, 4.42f, 3f), new Vector3(2.2f, .05f, .46f), solid: false);
+
+        // 四面墙和屋顶。西墙留一个鼠洞，通进吧台顶上的原版鼠道。
         float top = Floor + Under, mid = (4.4f + top) * .5f, tall = top - 4.4f;
         Solid(root, new Vector3(11f, mid, 8.9f), new Vector3(10f, tall, .2f));
         Solid(root, new Vector3(11f, mid, -10.9f), new Vector3(10f, tall, .2f));
         Solid(root, new Vector3(15.9f, mid, -1f), new Vector3(.2f, tall, 20f));
         Solid(root, new Vector3(11f, top + .05f, -1f), new Vector3(10.4f, .1f, 20.4f));
-        Block(root, paint, new Vector3(5.9f, mid, -4.1f), new Vector3(.2f, tall, 13.8f));
-        Block(root, paint, new Vector3(5.9f, mid, 6.1f), new Vector3(.2f, tall, 5.8f));
-        Block(root, paint, new Vector3(5.9f, (4.86f + top) * .5f, 3f), new Vector3(.2f, top - 4.86f, .4f));
+        const float half = .18f, lintel = .32f;
+        Solid(root, new Vector3(6.1f, mid, (-11f + RatHole.z - half) * .5f), new Vector3(.2f, tall, RatHole.z - half + 11f));
+        Solid(root, new Vector3(6.1f, mid, (9f + RatHole.z + half) * .5f), new Vector3(.2f, tall, 9f - RatHole.z - half));
+        Solid(root, new Vector3(6.1f, (Floor + lintel + top) * .5f, RatHole.z), new Vector3(.2f, top - Floor - lintel, half * 2f));
+        // 墙板一块两米，往南错开一米，鼠洞才对得上鼠道。厨房那块的瓷砖换成大厅的木墙裙。
+        for (float z = -11f; z < 10f; z += 2f)
+        {
+            bool rats = Mathf.Abs(RatHole.z - z) < 1f;
+            foreach (var mesh in rats ? hole : board)
+                Turn(root, mesh, rats ? new Vector3(1f, 0, -10f) : new Vector3(7f, 0, -10f), new Vector3(7f, Floor, z), rats ? 180f : 90f, z > 2.9f ? red : yellow, panel);
+        }
+        foreach (var mesh in corner)
+            Turn(root, mesh, new Vector3(15f, 0, -10f), new Vector3(15f, Floor, 8f), -90f, red, panel);
 
-        // 楼梯 A 在中空西侧往北上，楼梯 B 在东南窗边往南上。上口对角，下口也对角。
-        Stairs(root, wood, new Vector3(6.9f, 0, 1.3f), new Vector3(6.9f, Floor, 7f), 1.5f);
-        Stairs(root, wood, new Vector3(14.85f, 0, -3.3f), new Vector3(14.85f, Floor, -9f), 1.5f);
+        Stairs(root, wood, FootA, CrestA);
+        Stairs(root, wood, FootB, CrestB);
 
-        // 栏杆挡厨师，不挡老鼠：下杆离地 0.45 米。往里退一截，外面留一圈窄沿，老鼠站得住、跳得出去。
-        const float ledge = .3f;
-        Rail(root, wood, new Vector3(StairsA.xMax + .05f, Floor, Atrium.yMax + ledge), new Vector3(Atrium.xMax + ledge, Floor, Atrium.yMax + ledge));
-        Rail(root, wood, new Vector3(Atrium.xMax + ledge, Floor, Atrium.yMax + ledge), new Vector3(Atrium.xMax + ledge, Floor, Atrium.yMin - ledge));
-        Rail(root, wood, new Vector3(Atrium.xMax + ledge, Floor, Atrium.yMin - ledge), new Vector3(StairsA.xMin, Floor, Atrium.yMin - ledge));
-        Rail(root, wood, new Vector3(StairsB.xMin - .05f, Floor, StairsB.yMin), new Vector3(StairsB.xMin - .05f, Floor, StairsB.yMax + .05f));
-        Rail(root, wood, new Vector3(StairsB.xMin - .05f, Floor, StairsB.yMax + .05f), new Vector3(StairsB.xMax - .2f, Floor, StairsB.yMax + .05f));
+        // 栏杆只拦厨师。横杆离地 0.95 米，老鼠从底下过。往里退一截，外面留一圈窄沿，老鼠站得住、跳得出去。
+        float rail = Gallery.xMax - Edge, south = -5f - Edge;
+        Rail(root, wood, new Vector3(rail, Floor, south), new Vector3(rail, Floor, Drop.z - DropWidth * .5f));
+        Rail(root, wood, new Vector3(rail, Floor, Drop.z + DropWidth * .5f), new Vector3(rail, Floor, Gallery.yMax));
+        Rail(root, wood, new Vector3(rail, Floor, south), new Vector3(FootB.x - Wide * .5f - .05f, Floor, south));
 
-        // 两盏吊灯：二楼到灯 1.55 米，灯到桌 1.75 米，都没到摔晕的 2 米。
-        Chandelier(root, meshes, wood, new Vector3(9.6f, 2.9f, 4f));
-        Chandelier(root, meshes, wood, new Vector3(12.4f, 2.9f, 5.4f));
+        Chandelier(root, meshes, wood, LampA);
+        Chandelier(root, meshes, wood, LampB);
+        // 截断的房梁搭在顺着楼梯的短梁上。西边那根接着走廊栏杆外的窄沿，老鼠踩着它走到北边那盏灯。
+        foreach (var (x, from, to) in new[] { (Gallery.xMax - .09f, Gallery.yMax, 3.09f), (FootB.x - Wide * .5f - .18f, -4.91f, 1.09f) })
+            Block(root, balk, new Vector3(x, 4.31f, (from + to) * .5f), new Vector3(.18f, .28f, to - from));
+        // 大厅原来那盏灯留在原处，吊绳接到新的屋顶。
+        Block(root, wood, new Vector3(11.61f, (4.45f + top) * .5f, 5.28f), new Vector3(.03f, top - 4.45f, .03f), solid: false);
 
-        // 花架：一级级跳上去，顶上穿过楼板。
-        float[] shelves = { .95f, 1.85f, 2.75f, 3.6f };
+        // 南边那根柱子北面钉四块搁板，老鼠一级级跳上二楼。
+        float[] shelves = { .95f, 1.85f, 2.75f, ShelfTop.y - .025f };
         for (int i = 0; i < shelves.Length; i++)
-            Block(root, wood, new Vector3(i % 2 == 0 ? 12.55f : 13.35f, shelves[i], 8.45f), new Vector3(.62f, .05f, .5f));
-        foreach (float x in new[] { 12.2f, 13.7f })
-            Block(root, wood, new Vector3(x, Under * .5f, 8.66f), new Vector3(.07f, Under, .07f));
+            Block(root, wood, new Vector3(i % 2 == 0 ? 9.6f : ShelfTop.x, shelves[i], ShelfTop.z), new Vector3(.56f, .05f, .52f));
 
-        // 二楼四盏暖灯，吊灯下面各一盏照亮楼下的桌子。亮度待试玩。
+        // 打不开的厕所门贴上原版那张故障告示。
+        var notice = meshes.First(mesh => mesh.name == "a4_tape");
+        Copy(root, notice, notice.sharedMaterials, new Vector3(9f, Floor + 1.5f, -10.915f), notice.transform.rotation);
+
+        // 楼上三盏暖灯，大厅高处一盏，吊灯下面各一盏照亮桌子。亮度待试玩。
         var warm = new Color(1f, .78f, .5f);
-        foreach (var (at, strength, range) in new[] { (new Vector3(8.5f, 7.4f, -7.5f), 3f, 9f), (new Vector3(12.5f, 7.4f, -3f), 3f, 9f), (new Vector3(10f, 7.4f, 8f), 3f, 9f), (new Vector3(15f, 7.4f, 3f), 2.5f, 8f),
-            (new Vector3(9.6f, 2.5f, 4f), 1.5f, 6f), (new Vector3(12.4f, 2.5f, 5.4f), 1.5f, 6f), (new Vector3(9.5f, 3.6f, -4f), 1.5f, 8f) })
+        foreach (var (at, strength, range) in new[] { (new Vector3(8.2f, 7.4f, -7.6f), 3f, 9f), (new Vector3(12.9f, 7.4f, -7.6f), 3f, 9f), (new Vector3(7.1f, 7.4f, -2.8f), 2f, 7f), (new Vector3(12f, 7.6f, 3f), 3f, 10f),
+            (LampA + Vector3.down * .4f, 1.5f, 6f), (LampB + Vector3.down * .4f, 1.5f, 6f) })
             NativeMoonlight.Lamp(roots, root, "RatLab · Loft light", at, warm, strength, range);
         Physics.SyncTransforms();
         Debug.Log($"[RatLab.Rooms] Loft ready: {root.childCount} pieces.");
+    }
+
+    // 楼梯在 z 处的踏面有多高。
+    private static float Tread(Vector3 foot, Vector3 crest, float z) => Mathf.Lerp(foot.y, crest.y, (foot.z - z) / (foot.z - crest.z));
+
+    // 一块现成的墙板转个方向贴到别处，只换墙漆的颜色和墙裙。
+    private static void Turn(Transform root, MeshRenderer mesh, Vector3 from, Vector3 to, float yaw, Material paint, Material panel)
+    {
+        var turn = Quaternion.Euler(0, yaw, 0);
+        Copy(root, mesh, mesh.sharedMaterials.Select(part => part.name == "KitchenTilesWall" ? panel : part.name.StartsWith("Wall", StringComparison.Ordinal) ? paint : part).ToArray(),
+            to + turn * (mesh.transform.position - from), turn * mesh.transform.rotation);
     }
 
     private static bool Overlaps(this Bounds box, Rect rect) => box.min.x < rect.xMax - .05f && box.max.x > rect.xMin + .05f && box.min.z < rect.yMax - .05f && box.max.z > rect.yMin + .05f;
@@ -214,11 +270,11 @@ internal static class NativeLoft
         return parts;
     }
 
-    private static void Copy(Transform root, MeshRenderer mesh, Material[] looks)
+    private static void Copy(Transform root, MeshRenderer mesh, Material[] looks, Vector3 position, Quaternion rotation)
     {
         var copy = new GameObject($"RatLab · {mesh.name}").transform;
         copy.SetParent(root, false);
-        copy.SetPositionAndRotation(mesh.transform.position + Vector3.up * Floor, mesh.transform.rotation);
+        copy.SetPositionAndRotation(position, rotation);
         copy.localScale = mesh.transform.lossyScale;
         NativeMirrorHall.AddVisualMesh(copy.gameObject, mesh.GetComponent<MeshFilter>().sharedMesh, mesh, looks, receiveShadows: true);
         if (mesh.bounds.size.y > 2f)
@@ -284,19 +340,10 @@ internal static class NativeLoft
         drawn.allowOcclusionWhenDynamic = false;
     }
 
-    // 洞口的封边，不然看得见楼板是空心的。
-    private static void Lip(Transform root, Material look, Rect hole)
-    {
-        float y = (Under + Floor) * .5f, h = Floor - Under + .01f;
-        Block(root, look, new Vector3(hole.center.x, y, hole.yMin - .02f), new Vector3(hole.width + .08f, h, .04f), solid: false);
-        Block(root, look, new Vector3(hole.center.x, y, hole.yMax + .02f), new Vector3(hole.width + .08f, h, .04f), solid: false);
-        Block(root, look, new Vector3(hole.xMin - .02f, y, hole.center.y), new Vector3(.04f, h, hole.height), solid: false);
-        Block(root, look, new Vector3(hole.xMax + .02f, y, hole.center.y), new Vector3(.04f, h, hole.height), solid: false);
-    }
-
     // 脚下是一整块斜板，走起来不颠。踏步只是画面。
-    private static void Stairs(Transform root, Material look, Vector3 foot, Vector3 crest, float width)
+    private static void Stairs(Transform root, Material look, Vector3 foot, Vector3 crest)
     {
+        const float width = Wide;
         var along = (crest - foot).normalized;
         var turn = Quaternion.LookRotation(along);
         float length = (crest - foot).magnitude;
@@ -321,8 +368,7 @@ internal static class NativeLoft
     {
         var along = b - a;
         var turn = Quaternion.LookRotation(along);
-        foreach (float y in new[] { RailLow, RailTop })
-            Block(root, look, (a + b) * .5f + Vector3.up * y, new Vector3(.06f, .06f, along.magnitude + .06f), turn);
+        Block(root, look, (a + b) * .5f + Vector3.up * RailTop, new Vector3(.06f, .06f, along.magnitude + .06f), turn);
         int posts = Mathf.Max(1, Mathf.RoundToInt(along.magnitude / 1.4f));
         for (int i = 0; i <= posts; i++)
             Block(root, look, Vector3.Lerp(a, b, i / (float)posts) + Vector3.up * (RailTop * .5f), new Vector3(.07f, RailTop, .07f));
@@ -343,7 +389,15 @@ internal static class NativeLoft
         Solid(root, top + Vector3.down * .07f, new Vector3(.7f, .14f, 1.7f));
         float roof = Floor + Under;
         Block(root, look, new Vector3(top.x, (top.y + roof) * .5f, top.z), new Vector3(.05f, roof - top.y, .05f));
+        // 插三支桌上的蜡烛，远看才像一盏灯。
+        var candle = meshes.First(mesh => mesh.name == "candleholder").transform.parent;
+        for (int i = 0; i < 3; i++)
+            foreach (var mesh in meshes.Where(mesh => mesh.transform.IsChildOf(candle)))
+                Copy(root, mesh, mesh.sharedMaterials, top + Quaternion.Euler(0, 120f * i + 30f, 0) * Vector3.forward * .62f + mesh.transform.position - new Vector3(candle.position.x, Top(candle, meshes), candle.position.z), mesh.transform.rotation);
     }
+
+    // 烛台的底面有多高。
+    private static float Top(Transform candle, MeshRenderer[] meshes) => meshes.Where(mesh => mesh.transform.IsChildOf(candle)).Min(mesh => mesh.bounds.min.y);
 
     internal static void Reset()
     {
