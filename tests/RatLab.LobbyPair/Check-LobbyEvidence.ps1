@@ -963,7 +963,7 @@ foreach ($role in 'host','one') {
             "D\t$puppetNote","D\t$mediumNote","D\t$listenNote","D\t$wardenNote","D\t$cloakNote","D\t$shepherdNote",
             "D\t$hunterNote","D\t$duelNote","D\t$exileNote","D\t$gamblerNote",
             "F\t$tasksTab/host.expanded-goals\t扩展任务池\t$pool\td=1","F\t$tasksTab/host.goals\t随机任务点\t$shuffle\td=1",
-            "B\t割面粉袋\t$flour\td=1","B\t烧餐巾\t$napkins\td=1",
+            "B\t割面粉袋\t$flour\td=1","B\t烧厕纸团\t$napkins\td=1",
             "P\t$tasksTab/extras\t",'B\t随机复活法阵\t1\td=1',"B\t随机电话号码\t$phone\td=1",'B\t任务锁定\t1\td=1')
         if ($poisonTraps) { $required += 'N\t药夹毒发（秒）\t45\t1\td=45' }
         if ($maps) { $required += 'P\tratlab.rooms\t地图与房间','P\tratlab.rooms/maps\t地图\tt=maps','P\tratlab.rooms/maps/rooms\t' }
@@ -1053,7 +1053,7 @@ foreach ($role in 'host','one') {
             throw "Wrong restaurant preview $role-$stage"
         }
         if (($groups["$tasksTab/host.goals"] -join '|') -cne '警报器和接线盒=1|咖啡机、电视、酒瓶和微波炉=1|保险箱和便利贴=1' -or
-            ($groups["$tasksTab/host.expanded-goals"] -join '|') -cne "两台微波炉同时运转=$ovens|堵住男女厕马桶=$toilets|偷走戒指和预订牌=$heist|去洗手间抽纸=$paper|回头点灯=$relight|割面粉袋=$flour|烧餐巾=$napkins") {
+            ($groups["$tasksTab/host.expanded-goals"] -join '|') -cne "两台微波炉同时运转=$ovens|堵住男女厕马桶=$toilets|偷走戒指和预订牌=$heist|从抽纸架抽纸=$paper|回头点灯=$relight|割面粉袋=$flour|烧厕纸团=$napkins") {
             throw 'Wrong task feature group or changed child setting.'
         }
         if ($maps) {
@@ -1084,7 +1084,7 @@ foreach ($role in 'host','one') {
         $cloakPathEsc = [regex]::Escape($cloakPage)
         $normalized = $rules -creplace "(?m)^(F\t$cloakPathEsc\t隐行者\t)[01](?=\td=1\t@)",'${1}0'
         $stable = (($records -cnotmatch '^(D|C)\t') -join '|') -creplace
-            '((?:host\.enabled\t职业对抗|host\.tasks\t任务异化|host\.goals\t随机任务点|host\.expanded-goals\t扩展任务池|cloak\t隐行者|wisp\t幽影|tarot\t塔罗师|gambler\t赌徒|B\t(?:鼠夹抹药|毒饵警报|快速下药|厨师可搬空笼|笼内饥饿加速|随机电话号码|开笼时机判定|两台微波炉同时运转|堵住男女厕马桶|偷走戒指和预订牌|去洗手间抽纸|回头点灯|割面粉袋|烧餐巾))\t)[01](?=\td=)', '${1}0'
+            '((?:host\.enabled\t职业对抗|host\.tasks\t任务异化|host\.goals\t随机任务点|host\.expanded-goals\t扩展任务池|cloak\t隐行者|wisp\t幽影|tarot\t塔罗师|gambler\t赌徒|B\t(?:鼠夹抹药|毒饵警报|快速下药|厨师可搬空笼|笼内饥饿加速|随机电话号码|开笼时机判定|两台微波炉同时运转|堵住男女厕马桶|偷走戒指和预订牌|从抽纸架抽纸|回头点灯|割面粉袋|烧厕纸团))\t)[01](?=\td=)', '${1}0'
         if ($stage -ceq 'FighterTugs-increased') {
             $stable = $stable.Replace("N`t挣脱所需按键（次）`t12`t1`td=8","N`t挣脱所需按键（次）`t10`t1`td=8")
         }

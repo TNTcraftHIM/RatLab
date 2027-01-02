@@ -19,9 +19,9 @@ public sealed partial class TrioProbe
     private const string MoveCage = "厨师可搬空笼", CageHunger = "笼内饥饿加速";
     private static string TaskKickTitle => ChineseText("host.task-kick");
     private const string Sites = "随机任务点", Phone = "随机电话号码", Pool = "扩展任务池";
-    private const string Ovens = "两台微波炉同时运转", Toilets = "堵住男女厕马桶", Heist = "偷走戒指和预订牌", Paper = "去洗手间抽纸";
+    private const string Ovens = "两台微波炉同时运转", Toilets = "堵住男女厕马桶", Heist = "偷走戒指和预订牌", Paper = "从抽纸架抽纸";
     private const string Relight = "回头点灯", CageTiming = "开笼时机判定";
-    private const string Flour = "割面粉袋", Napkins = "烧餐巾";
+    private const string Flour = "割面粉袋", Napkins = "烧厕纸团";
 
     private static readonly (string Key, string Title, bool Default, bool IsHead)[] TaskSwitches =
     {
