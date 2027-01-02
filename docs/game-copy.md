@@ -80,7 +80,7 @@
 
 ## 先写玩家要做的决定
 
-借用[技能说明的分层思路](https://www.leagueoflegends.com/en-us/news/dev/quick-lol-thoughts-july-17/)，场上先写眼下的决定，把完整规则留给房规和手册。位置见[放哪](cheatsheet.md#放哪)。
+借用[技能说明的分层思路](https://www.leagueoflegends.com/en-us/news/dev/quick-lol-thoughts-july-17/)，场上先写眼下的决定，把完整规则留给房规和手册。位置见[选一个位置](cheatsheet.md#选一个位置)。
 
 | 玩家要分清什么 | 写法 | 依据 |
 | --- | --- | --- |
